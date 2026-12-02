@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ChevronRight, Download, Printer, School, User } from 'lucide-react'
 import { COMPETENCIES, contentData, gradeLabel, gradeMark, moreDayMap } from '../lib/contentReportData'
 import CompetencyMix /* , { ConceptSelect } */ from '../components/content/CompetencyMix'
 import ProfileCard, { ProfileSection, CourseTile } from '../components/content/ProfileCard'
-import { educatorDayMap, otherDayMap, weeksForDates } from './Report2ConceptE'
+import { educatorDayMap, otherDayMap, weeksForDates, RANGE_PRESETS, FIRST_DATE, LAST_DATE, rangeLabel } from './Report2ConceptE'
+import { RangePicker } from '../components/ui/range-picker'
 import EducatorCalendar from '../components/engagement/EducatorCalendar'
 import { addDays, format, parseISO } from 'date-fns'
-import { ContentFilters, Defined, LESSON_DEFINITION, MoreMenu, YEAR_FILTERS, download, useContentScope } from './ReportContent'
+import { ContentFilters, Defined, LESSON_DEFINITION, MoreMenu, download, useContentScope } from './ReportContent'
 import { ContentBreadcrumb, NotFound } from './ContentCourse'
 import { agoRank } from './Report2ConceptE'
 import { useRole } from '../lib/roleContext'
-import { TARA_KEY } from '../lib/report2Data'
+import { TARA_KEY, PAST_WEEKS, schoolWeeks } from '../lib/report2Data'
 // import { useContentConcept } from '../lib/contentConceptContext' // the header switcher's, commented out 2026-11-03
 import { useContentConcept } from '../lib/contentConceptContext'
 import { Celebrations, thisWeek } from '../components/content/EducatorBits'
@@ -141,10 +142,7 @@ function ProgressRings({ items }) {
         <li key={it.key} className="flex items-center gap-3 min-w-0 sm:px-5 sm:first:pl-0 sm:last:pr-0">
           <Ring progress={it.progress} name={it.name} />
           <span className="flex-1 min-w-0">
-            {/* The Educator view's concept B (2026-11-23): each course opens the educator's own course view. */}
-            {it.to
-              ? <Link to={it.to} className="block text-sm font-medium text-dessa-teal hover:underline underline-offset-4 truncate">{it.name}</Link>
-              : <span className="block text-sm font-medium text-brand-text truncate">{it.name}</span>}
+            <span className="block text-sm font-medium text-brand-text truncate">{it.name}</span>
             {/* The type only when it adds something: Adult wellness is its own type (2026-11-03). */}
             {it.sub !== it.name && <span className="block text-xs text-brand-subtext truncate">{it.sub}</span>}
             <span className="block mt-1 text-xs text-brand-subtext tabular-nums">{lessonsOf(it.progress)}</span>
@@ -310,9 +308,15 @@ export default function ContentUser({ educatorKey }) {
   const fromEngagement = state?.from === 'engagement'
   // Engagement's dates hold until the viewer applies their own in the Filters panel.
   const [engWeeks, setEngWeeks] = useState(fromEngagement ? state.weeks : null)
-  // No filters on the Educator view (2026-12-02): the school year to date, every course, until its date picker.
-  const yearWeeks = useMemo(() => weeksForDates(parseISO(YEAR_FILTERS.start), parseISO(YEAR_FILTERS.end)), [])
-  const scope = useContentScope({ allSites: true, weeks: educator ? yearWeeks : engWeeks })
+  // No filters on the Educator view (2026-12-02), every course, and a date range at the top right instead: the
+  // Engagement report's picker, opening on the school year to date. Simplified 2026-12-02: no presets and no "Last
+  // [N] weeks", just the calendar.
+  // Was the school year to date only: weeksForDates(parseISO(YEAR_FILTERS.start), parseISO(YEAR_FILTERS.end))
+  const [rangeKey, setRangeKey] = useState('all')
+  const [customWeeks, setCustomWeeks] = useState(null)
+  const presetWeeks = RANGE_PRESETS.find(p => p.value === rangeKey)?.weeks
+  const educatorWeeks = useMemo(() => customWeeks ?? PAST_WEEKS.slice(-presetWeeks), [customWeeks, presetWeeks])
+  const scope = useContentScope({ allSites: true, weeks: educator ? educatorWeeks : engWeeks })
   const { weeks, siteIds } = scope
   const type = educator ? [] : scope.type
   // Course type (2026-11-03) narrows the page to the user's courses of that type. The user is found without it, so
@@ -380,6 +384,28 @@ export default function ContentUser({ educatorKey }) {
         <ConceptSelect value={userHeader} onChange={setUserHeader} options={HEADER_CONCEPTS} name="Header concept" />
       </div> */}
       {/* No filters on the Educator view (2026-12-02), Print with them; a date picker comes next. */}
+      {educator && (
+        <div className="flex justify-end mb-4">
+          <RangePicker
+            weekly
+            weekStarts={schoolWeeks}
+            lastWeeks={false}
+            // presets={RANGE_PRESETS}
+            presets={[]}
+            value={rangeKey}
+            label={rangeLabel(weeks)}
+            range={{ from: parseISO(weeks[0]), to: addDays(parseISO(weeks[weeks.length - 1]), 4) }}
+            month={parseISO(weeks[0])}
+            minDate={FIRST_DATE}
+            maxDate={LAST_DATE}
+            onPreset={k => { setRangeKey(k); setCustomWeeks(null) }}
+            onRange={({ from, to }) => {
+              const ws = weeksForDates(from, to)
+              if (ws.length) { setCustomWeeks(ws); setRangeKey('custom') }
+            }}
+          />
+        </div>
+      )}
       {!educator && <ContentFilters
         key={userKey}
         showSite={false}

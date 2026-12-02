@@ -54,7 +54,9 @@ const POINTER_END = `${POINTER} [&>button]:after:-left-[5px] [&>button]:after:[c
 // report: a "Last [N] weeks" field (weeks only, no day or month units), an
 // "Include current week" checkbox, and a footer readout of the picked range
 // with its week count. It needs `weekStarts`, every Monday in the data.
-export function RangePicker({ presets, value, label, range, month, minDate, maxDate, onPreset, onRange, className, iconOnly = false, weekly = false, weekStarts = [] }) {
+// `lastWeeks={false}` (2026-12-02, the Content report's Educator view) drops the "Last [N] weeks" row and keeps the
+// readout.
+export function RangePicker({ presets, value, label, range, month, minDate, maxDate, onPreset, onRange, className, iconOnly = false, weekly = false, weekStarts = [], lastWeeks = true }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(range)
   const [lastN, setLastN] = useState('')
@@ -138,7 +140,7 @@ export function RangePicker({ presets, value, label, range, month, minDate, maxD
             ))}
           </div>}
           <div className="flex flex-col">
-            {weekly && (
+            {weekly && lastWeeks && (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pt-4">
                 <label className="flex items-center gap-2 text-sm text-brand-text">
                   Last

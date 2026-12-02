@@ -26,7 +26,6 @@ import SettingsLayout from './pages/settings/SettingsLayout'
 import ReportContent from './pages/ReportContent'
 import ContentCourse, { ContentGrade } from './pages/ContentCourse'
 import ContentUser from './pages/ContentUser'
-import ContentMyCourse from './pages/ContentMyCourse'
 import ContentSite from './pages/ContentSite'
 import ReportStudents from './pages/ReportStudents'
 import SettingsPlaceholder from './pages/settings/SettingsPlaceholder'
@@ -124,8 +123,6 @@ function AppShell({ handleBookmark }) {
           <Route path="content/grades/:grade/:tier" element={<ContentGrade />} />
           <Route path="content/courses/:courseId" element={<ContentCourse />} />
           <Route path="content/users/:userKey" element={<ContentUser />} />
-          {/* The educator's own course view (2026-11-23, the Educator view's concept B). */}
-          <Route path="content/my/courses/:courseId" element={<ContentMyCourse />} />
           <Route path="content/sites/:siteId" element={<ContentSite />} />
           {/* A grade or course inside a site (2026-11-06), scoped to that site. */}
           <Route path="content/sites/:siteId/grades/:grade" element={<ContentGrade />} />
