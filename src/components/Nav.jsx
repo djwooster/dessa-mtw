@@ -83,7 +83,8 @@ const CONTENT_CONCEPTS = [
   { value: 'e', label: 'E', title: 'E, Lessons completed by course and by competency, bars only' },
   // F, G and H (band sections, course type buttons over tile cards, a card per grade) deleted 2026-11-03.
   // A new F (2026-11-06), from the course progress mock the user's manager shared.
-  { value: 'f', label: 'F', title: 'F, A course progress table with users started, completed and average progress' },
+  // F commented out 2026-11-18; E is the report.
+  // { value: 'f', label: 'F', title: 'F, A course progress table with users started, completed and average progress' },
 ]
 
 // ─── Nav ──────────────────────────────────────────────────────────────────────
@@ -515,8 +516,8 @@ export default function Nav() {
               </Popover.Portal>
             </Popover.Root>
           )}
-          {/* Content concept switcher, back 2026-11-06 for E against F, on the report itself only (the course page has
-              its own). Commented out 2026-11-03 when E was the pick. */}
+          {/* Content concept switcher commented out 2026-11-18 with F, so the report is E. It was back 2026-11-06 for E
+              against F, on the report itself only (the course page has its own), after being off from 2026-11-03.
           {location.pathname === '/reports/content' && (
             <Popover.Root>
               <Popover.Trigger asChild>
@@ -550,7 +551,7 @@ export default function Nav() {
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-          )}
+          )} */}
           {/* Concept B's illustration subtab (2026-10-19), same Tabs as the Engagement Today | End of year preview. */}
           {/* Before | After ratings (2026-10-20): resets or skips the simulated rating flow on the Dashboard. */}
           {location.pathname === '/' && (

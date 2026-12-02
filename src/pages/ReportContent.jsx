@@ -5,7 +5,8 @@ import { parseISO, addDays, format } from 'date-fns'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Download, MoreHorizontal, Printer } from 'lucide-react'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import * as Popover from '@radix-ui/react-popover'
-import { schools, PAST_WEEKS } from '../lib/report2Data'
+import { schools, PAST_WEEKS, TARA_KEY } from '../lib/report2Data'
+import ContentUser from './ContentUser'
 import { ALL_COURSES, COMPETENCIES, COURSE_TYPES, BANDS_ORDER, TIER2_BANDS, bandOf, pace, contentData, gradeLabel, gradePath, gradeCourse, teachesGrade, teachesCourse, coursePart, teachesType, typePart } from '../lib/contentReportData'
 import { useContentConcept } from '../lib/contentConceptContext'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table'
@@ -29,6 +30,7 @@ const FILTER_MAX = toKey(LAST_DATE)
 // No Family users on this report (2026-11-02), so no Family user role in its filter.
 // Three roles, in this order (2026-11-03): no Family users, and School Support reads as Educator.
 // Was USER_ROLES (report2Data.js) without Family User.
+// Family was added here for a moment on 2026-11-18, then went into the Course type filter instead.
 const CONTENT_ROLES = ['Program Admin', 'Site Leader', 'Educator']
 // Role and Course type are lists (2026-11-03), multi select like Site; empty means all.
 export const DEFAULT_FILTERS = { site: [], role: [], type: [], grade: [], start: PAST_WEEKS[Math.max(0, PAST_WEEKS.length - 4)], end: FILTER_MAX }
@@ -461,7 +463,8 @@ export function courseGroups(data) {
   return [
     { type: 'core', label: 'Tier 1', rows: data.gradeRows.filter(r => r.tier === 1).map(r => ({ key: r.key, order: r.g, name: gradeLabel(r.g), to: gradePath(r.g, 1), lessons: r.lessons })) },
     // Family out of the list (2026-11-02), as it is out of the filter.
-    ...['tier2', 'adult'].map(type => ({
+    // Family back 2026-11-18, with the Family role.
+    ...['tier2', 'adult', 'family'].map(type => ({
       type,
       label: COURSE_TYPES.find(t => t.value === type).label,
       rows: ALL_COURSES.filter(c => c.type === type).map((c, i) => {
@@ -500,7 +503,8 @@ export function progressGroups(data) {
   }
   return [
     { type: 'core', label: 'Tier 1', rows: data.gradeRows.filter(r => r.tier === 1).map(r => row(r.key, gradeLabel(r.g), gradePath(r.g, 1), gradeCourse(r.g, 1), data.users.filter(u => teachesGrade(u, r.g, 1)), r.lessons)).map((r, i) => ({ ...r, order: i })) },
-    ...['tier2', 'adult'].map(type => ({
+    // Family back 2026-11-18, with the Family role.
+    ...['tier2', 'adult', 'family'].map(type => ({
       type,
       label: COURSE_TYPES.find(t => t.value === type).label,
       rows: ALL_COURSES.filter(c => c.type === type).map((c, i) => {
@@ -977,13 +981,14 @@ export function ContentFilters({ showSite = true, showRole = true, showType = fa
   )
 }
 
-// The Course type field, shared by the report and the user page. Family out of the filter (2026-11-02).
+// The Course type field, shared by the report and the user page. Family out of the filter (2026-11-02), back in
+// 2026-11-18.
 // Multi select like Site (2026-11-03); the single select is kept below.
 function CourseTypeSelect({ value, onChange }) {
   return (
     <MultiSelect
       label="Course type" value={value} onChange={onChange} noun="types" className="flex-1 min-w-36"
-      options={COURSE_TYPES.filter(t => t.value !== 'family').map(t => ({ value: t.value, label: t.label }))}
+      options={COURSE_TYPES /* .filter(t => t.value !== 'family') */.map(t => ({ value: t.value, label: t.label }))}
     />
   )
   // return (
@@ -1023,7 +1028,14 @@ export function useContentScope({ allSites = false, weeks: override = null, defa
 const TABS = [['courses', 'Courses'], ['competencies', 'Competencies']]
 
 export default function ReportContent() {
-  const { isSiteLeaderView } = useRole()
+  const { isSiteLeaderView, isEducatorView } = useRole()
+  // The Educator view (2026-11-18): an educator sees only their own lessons, so the report is their own page. Tara,
+  // the persona, is the educator.
+  if (isEducatorView) return <ContentUser educatorKey={TARA_KEY} />
+  return <ReportContentAdmin isSiteLeaderView={isSiteLeaderView} />
+}
+
+function ReportContentAdmin({ isSiteLeaderView }) {
   const { contentConcept, contentFilters, setContentFilters } = useContentConcept()
   const applied = contentFilters ?? DEFAULT_FILTERS
   const setApplied = setContentFilters

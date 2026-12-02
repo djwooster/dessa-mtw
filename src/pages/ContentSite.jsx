@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Printer, School, Users } from 'lucide-react'
 import { schools } from '../lib/report2Data'
@@ -26,7 +26,7 @@ export default function ContentSite() {
   const { siteId } = useParams()
   // Open at the top, not at the scroll position of the table the link was in.
   useEffect(() => { window.scrollTo(0, 0) }, [siteId])
-  const { isSiteLeaderView } = useRole()
+  const { isSiteLeaderView, isEducatorView } = useRole()
   const { weeks, role, type, range } = useContentScope()
   const site = schools.find(s => String(s.id) === siteId)
   const data = useMemo(() => (site ? contentData({ siteIds: [site.id], role, type, weeks }) : null), [site, role.join(), type.join(), weeks])
@@ -48,6 +48,8 @@ export default function ContentSite() {
   //   return map
   // }, [data])
   // const busiest = Math.max(1, ...Object.values(dayMap))
+  // No site pages in the Educator view (2026-11-18).
+  if (isEducatorView) return <Navigate to="/reports/content" replace />
   if (!site || (isSiteLeaderView && site.id !== schools[0].id)) return <NotFound what="Site" />
 
   const path = `/reports/content/sites/${site.id}`

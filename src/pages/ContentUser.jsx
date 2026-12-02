@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ChevronRight, Download, Printer, School, User } from 'lucide-react'
 import { COMPETENCIES, contentData, gradeLabel, gradeMark, moreDayMap } from '../lib/contentReportData'
 import CompetencyMix /* , { ConceptSelect } */ from '../components/content/CompetencyMix'
 import ProfileCard, { ProfileSection, CourseTile } from '../components/content/ProfileCard'
-import { educatorDayMap, otherDayMap } from './Report2ConceptE'
+import { educatorDayMap, otherDayMap, weeksForDates } from './Report2ConceptE'
 import EducatorCalendar from '../components/engagement/EducatorCalendar'
 import { addDays, format, parseISO } from 'date-fns'
-import { ContentFilters, Defined, LESSON_DEFINITION, MoreMenu, download, useContentScope } from './ReportContent'
+import { ContentFilters, Defined, LESSON_DEFINITION, MoreMenu, YEAR_FILTERS, download, useContentScope } from './ReportContent'
 import { ContentBreadcrumb, NotFound } from './ContentCourse'
 import { agoRank } from './Report2ConceptE'
+import { useRole } from '../lib/roleContext'
+import { TARA_KEY } from '../lib/report2Data'
 // import { useContentConcept } from '../lib/contentConceptContext' // the header switcher's, commented out 2026-11-03
+import { useContentConcept } from '../lib/contentConceptContext'
+import { Celebrations, thisWeek } from '../components/content/EducatorBits'
+import MyUnitView from '../components/content/MyUnitView'
 
 // User page (Content concept C, 2026-10-27): a user's name in the Content report or on a course page opens here.
 // Finds the user at any site the viewer can see (a Site Leader only their own), and follows the report's dates.
@@ -136,7 +141,10 @@ function ProgressRings({ items }) {
         <li key={it.key} className="flex items-center gap-3 min-w-0 sm:px-5 sm:first:pl-0 sm:last:pr-0">
           <Ring progress={it.progress} name={it.name} />
           <span className="flex-1 min-w-0">
-            <span className="block text-sm font-medium text-brand-text truncate">{it.name}</span>
+            {/* The Educator view's concept B (2026-11-23): each course opens the educator's own course view. */}
+            {it.to
+              ? <Link to={it.to} className="block text-sm font-medium text-dessa-teal hover:underline underline-offset-4 truncate">{it.name}</Link>
+              : <span className="block text-sm font-medium text-brand-text truncate">{it.name}</span>}
             {/* The type only when it adds something: Adult wellness is its own type (2026-11-03). */}
             {it.sub !== it.name && <span className="block text-xs text-brand-subtext truncate">{it.sub}</span>}
             <span className="block mt-1 text-xs text-brand-subtext tabular-nums">{lessonsOf(it.progress)}</span>
@@ -168,6 +176,32 @@ function ProgressColumns({ items }) {
 
 const gradeNum = c => (c.grade === 'Kindergarten' ? 0 : Number(c.grade.replace('Grade ', '')))
 const levelName = t => t.charAt(0) + t.slice(1).toLowerCase()
+// "3rd grade", "Adult wellness" or "Early elementary", for a sentence.
+const courseLabel = c => (c.type === 'core' ? gradeLabel(gradeNum(c)) : c.type === 'adult' ? 'Adult wellness' : levelName(c.grade))
+// This week against the weekly goal (2026-11-23), the Engagement report's days: "2 of 3 days", the count leading.
+// In Last active's place on the Educator view (2026-11-30), every concept.
+// Short of the goal (2026-11-30), the label counted down what's left; commented out 2026-12-01 with the slow week:
+// const weekStat = (user, slow) => {
+//   const { days, goal } = thisWeek(user.sc.id, user.i, slow)
+//   const left = goal - days
+// The goal itself from 2026-12-01, "3 lessons per week", in place of this week against it ("5 of 3 days").
+const weekStat = user => {
+  const { /* days, */ goal } = thisWeek(user.sc.id, user.i)
+  // const met = days >= goal
+  // return [left > 0 ? `Weekly goal, ${left} more ${left === 1 ? 'day' : 'days'} to go` : 'Weekly goal', (
+  return ['Weekly goal', (
+    <span className="inline-flex items-center gap-1.5">
+      {/* {days} <span className="text-sm font-normal text-brand-subtext">of {goal} days</span> */}
+      {goal} <span className="text-sm font-normal text-brand-subtext">{goal === 1 ? 'lesson' : 'lessons'} per week</span>
+      {/* The check once the goal is met came off 2026-11-30:
+      {met && (
+        <span className="flex items-center justify-center w-5 h-5 rounded-full bg-state-successLight" role="img" aria-label="Goal met">
+          <Check size={12} strokeWidth={3} className="text-state-success" aria-hidden="true" />
+        </span>
+      )} */}
+    </span>
+  )]
+}
 
 // The header concepts (2026-11-03). Their switcher sits above the Filters panel on the right, so the global Nav keeps
 // the report's own concept switcher.
@@ -194,7 +228,8 @@ function ActiveStatus({ last }) {
   )
 }
 
-function IdentityCard({ user }) {
+// `educator` (2026-11-23): the Educator view, with the weekly goal in Last active's place.
+function IdentityCard({ user, educator }) {
   // Header B with the banner strip and Rings are the picks (2026-11-03); both switchers are commented out.
   // const { userHeader } = useContentConcept()
   const userHeader = 'b-strip'
@@ -227,7 +262,8 @@ function IdentityCard({ user }) {
       ] : [
         [<Defined key="l" definition={LESSON_DEFINITION}>Lessons completed</Defined>, user.lessons.toLocaleString()],
         ['Power of Pause', user.pop.toLocaleString()],
-        ['Last active', user.last],
+        // The weekly goal in Last active's place on the Educator view (2026-11-30).
+        educator ? weekStat(user /* , slow */) : ['Last active', user.last],
       ]}
       statsInHeader={userHeader.startsWith('b')}
       headerStyle={{ 'b-banner': 'banner', 'b-strip': 'strip', 'b-watermark': 'watermark' }[userHeader] ?? 'tint'}
@@ -258,15 +294,27 @@ function IdentityCard({ user }) {
   )
 }
 
-export default function ContentUser() {
-  const { userKey } = useParams()
+// `educatorKey` (2026-11-18, the Educator view): the report itself is the educator's own page, so it opens under the
+// report's "Content" title with no breadcrumb. The rest is the same page.
+export default function ContentUser({ educatorKey }) {
+  const params = useParams()
+  const { isEducatorView } = useRole()
+  // The slow week mock, commented out 2026-12-01: const slow = !!educatorKey && educatorWeek === 'slow'
+  // The Educator view is concept C (2026-12-02), its A and B and their switcher deleted: celebrations, and the
+  // educator's units in a unit view at the bottom of the page.
+  const educator = !!educatorKey
+  const userKey = educatorKey ?? params.userKey
   // Open at the top (2026-10-28), not at the scroll position of the table the link was in.
   useEffect(() => { window.scrollTo(0, 0) }, [userKey])
   const { state } = useLocation()
   const fromEngagement = state?.from === 'engagement'
   // Engagement's dates hold until the viewer applies their own in the Filters panel.
   const [engWeeks, setEngWeeks] = useState(fromEngagement ? state.weeks : null)
-  const { weeks, siteIds, type } = useContentScope({ allSites: true, weeks: engWeeks })
+  // No filters on the Educator view (2026-12-02): the school year to date, every course, until its date picker.
+  const yearWeeks = useMemo(() => weeksForDates(parseISO(YEAR_FILTERS.start), parseISO(YEAR_FILTERS.end)), [])
+  const scope = useContentScope({ allSites: true, weeks: educator ? yearWeeks : engWeeks })
+  const { weeks, siteIds } = scope
+  const type = educator ? [] : scope.type
   // Course type (2026-11-03) narrows the page to the user's courses of that type. The user is found without it, so
   // a type they don't teach shows their page with nothing in it rather than "not found".
   const data = useMemo(() => contentData({ siteIds, weeks, family: fromEngagement }), [siteIds.join(), weeks, fromEngagement])
@@ -276,6 +324,8 @@ export default function ContentUser() {
   // A user with no lessons yet has no lesson days (2026-11-03).
   // The larger district's extra users (2026-11-06) have their own day maps.
   const dayMap = useMemo(() => (!user || user.quiet ? {} : user.extra ? moreDayMap(user.sc.id, user.i) : user.other ? otherDayMap(user.sc.id, user.i) : educatorDayMap(user.sc.id, user.i)), [user])
+  // In the Educator view (2026-11-18) another user's page goes back to the educator's own.
+  if (isEducatorView && !educatorKey && userKey !== TARA_KEY) return <Navigate to="/reports/content" replace />
   if (!user) return <NotFound what="User" />
 
   const back = state?.back // the grade or course page the user was opened from
@@ -305,21 +355,32 @@ export default function ContentUser() {
     window.print()
   }
 
+  const lessonDays = (
+    <section className={card}>
+      <h3 className="text-base font-semibold text-brand-text mb-4">Lesson days this school year</h3>
+      <EducatorCalendar dayMap={dayMap} />
+    </section>
+  )
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="px-6 pt-8 pb-8">
-      <ContentBreadcrumb trail={[
-        fromEngagement ? { label: 'Engagement', to: '/reports/engagement' } : { label: 'Content', to: '/reports/content' },
-        // `back` is one crumb, or two from a grade or course inside a site page (2026-11-06).
-        ...(back ? [].concat(back) : []),
-        { label: user.name },
-      ]} />
+      {/* No "Content" title on the Educator view (2026-12-02); Tara's name is the page's heading. */}
+      {/* {educatorKey ? <h1 className="text-[28px] font-bold leading-tight text-brand-text mb-6">Content</h1> : ( */}
+      {!educator && (
+        <ContentBreadcrumb trail={[
+          fromEngagement ? { label: 'Engagement', to: '/reports/engagement' } : { label: 'Content', to: '/reports/content' },
+          // `back` is one crumb, or two from a grade or course inside a site page (2026-11-06).
+          ...(back ? [].concat(back) : []),
+          { label: user.name },
+        ]} />
+      )}
       {/* Filters (2026-10-29): dates, and Course type since 2026-11-03 (a user can teach several types). Site and role
           are fixed for one user. */}
       {/* Header switcher commented out 2026-11-03, Header B with the banner strip picked:
       <div className="flex justify-end mb-3">
         <ConceptSelect value={userHeader} onChange={setUserHeader} options={HEADER_CONCEPTS} name="Header concept" />
       </div> */}
-      <ContentFilters
+      {/* No filters on the Educator view (2026-12-02), Print with them; a date picker comes next. */}
+      {!educator && <ContentFilters
         key={userKey}
         showSite={false}
         showRole={false}
@@ -329,17 +390,17 @@ export default function ContentUser() {
         // Print in place of Export CSV (2026-11-09); exportCsv is kept.
         // action={<MoreMenu items={[{ icon: Download, label: 'Export CSV', onSelect: exportCsv }]} />}
         action={<MoreMenu items={[{ icon: Printer, label: 'Print', onSelect: printPage }]} />}
-      />
+      />}
       <div className="flex flex-col gap-4">
-        <IdentityCard user={user} />
+        <IdentityCard user={user} educator={educator} /* slow={slow} */ />
+        {educator && <Celebrations user={user} courseName={courseLabel} /* slow={slow} */ />}
         <div className="flex flex-col gap-4 min-w-0">
           {/* Lesson days first (2026-11-09), then the competencies. Was competencies first from 2026-11-02. */}
-          <section className={card}>
-            <h3 className="text-base font-semibold text-brand-text mb-4">Lesson days this school year</h3>
-            <EducatorCalendar dayMap={dayMap} />
-          </section>
+          {lessonDays}
           {/* Bars only, with each competency's lessons under its bar (2026-11-03), like the report's concept E. */}
           <CompetencyMix totals={user.comps} view="bars" />
+          {/* The unit view last on the Educator view (2026-12-02), below the competencies. */}
+          {educator && user.courses.length > 0 && <MyUnitView user={user} />}
         </div>
       </div>
     </motion.div>
