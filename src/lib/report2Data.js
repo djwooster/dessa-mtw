@@ -127,6 +127,9 @@ function getRoster(schoolId) {
     [pool[i], pool[j]] = [pool[j], pool[i]]
   }
   return pool.slice(0, count).map((surname, ti) => {
+    // Tara (2026-11-18), the persona, is a 3rd grade Tier 1 educator at Riverside Elementary, so the Educator view
+    // and every report show her with the same numbers. She takes the place of Aisha Phillips.
+    if (schoolId === 1 && ti === 4) return 'Tara Phillips'
     const first = FIRST_NAMES[det(schoolId * 3, ti, 0) % FIRST_NAMES.length]
     return `${first} ${surname}`
   })
@@ -266,6 +269,8 @@ export function getWeekData(schoolId, weekStart, goal = 3) {
 // Today's week (2026-10-19): the latest week that has started, so reports stop at today and the rest of the
 // year stays in the data for previews. Before the first week it falls back to the first week.
 export const TODAY_WEEK_IDX = Math.max(0, schoolWeeks.findLastIndex(w => new Date(`${w}T00:00:00`) <= new Date()))
+// Tara's key in the Content report's data (2026-11-18): site 1, roster place 4.
+export const TARA_KEY = '1-4'
 export const PAST_WEEKS = schoolWeeks.slice(0, TODAY_WEEK_IDX + 1)
 export const MOST_RECENT_WEEK = schoolWeeks[TODAY_WEEK_IDX]
 

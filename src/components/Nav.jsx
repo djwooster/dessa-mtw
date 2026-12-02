@@ -83,7 +83,8 @@ const CONTENT_CONCEPTS = [
   { value: 'e', label: 'E', title: 'E, Lessons completed by course and by competency, bars only' },
   // F, G and H (band sections, course type buttons over tile cards, a card per grade) deleted 2026-11-03.
   // A new F (2026-11-06), from the course progress mock the user's manager shared.
-  { value: 'f', label: 'F', title: 'F, A course progress table with users started, completed and average progress' },
+  // F commented out 2026-11-18; E is the report.
+  // { value: 'f', label: 'F', title: 'F, A course progress table with users started, completed and average progress' },
 ]
 
 // ─── Nav ──────────────────────────────────────────────────────────────────────
@@ -515,8 +516,8 @@ export default function Nav() {
               </Popover.Portal>
             </Popover.Root>
           )}
-          {/* Content concept switcher commented out 2026-11-09 for main: E is the pick, F carries on in the
-              content-concept-f branch. It was back 2026-11-06 for E against F.
+          {/* Content concept switcher commented out 2026-11-18 with F, so the report is E. It was back 2026-11-06 for E
+              against F, on the report itself only (the course page has its own), after being off from 2026-11-03.
           {location.pathname === '/reports/content' && (
             <Popover.Root>
               <Popover.Trigger asChild>

@@ -105,6 +105,8 @@ const EXTRA_COURSES = {
   '17-10': [CORE.find(c => gradeNum(c) === 11), TIER2.find(c => c.grade === 'High School')],
   // Aisha Allen at Pine Ridge High (2026-11-06): 10th grade Tier 1, plus 9th grade and Tier 2 High school.
   '9-13': [CORE.find(c => gradeNum(c) === 9), TIER2.find(c => c.grade === 'High School')],
+  // Tara (2026-12-01), the Educator view's persona: 3rd grade Tier 1, plus Tier 2 Late elementary.
+  '1-4': [TIER2.find(c => c.grade === 'Late Elementary')],
 }
 // "1st grade, Tier 1", or "3 courses" for a user who teaches several.
 const usersCourseLabel = list => (list.length > 1 ? `${list.length} courses` : courseLabel(list[0]))
@@ -326,10 +328,12 @@ function buildContentData({ siteIds, role = 'all', type = 'all', grade = [], wee
   people(siteIds).forEach(p => {
     // No School Support role on this report (2026-11-03): those users read as Educators, still running Tier 2. A
     // page opened from Engagement (`family`) keeps the role Engagement shows.
-    const shownRole = !family && p.role === 'School Support' ? 'Educator' : p.role
+    // Family users are back (2026-11-18) with their Family series, for the Course type filter's Family. They read as
+    // Family in the Role column.
+    const shownRole = family ? p.role : p.role === 'School Support' ? 'Educator' : p.role === 'Family User' ? 'Family' : p.role
     if (roles.length && !roles.includes(shownRole)) return
-    if (!family && p.role === 'Family User') return
-    const all = [courseFor(p.sc, p.ti, p.role), ...(EXTRA_COURSES[p.key] ?? [])].filter(c => family || c.type !== 'family')
+    // if (!family && p.role === 'Family User') return
+    const all = [courseFor(p.sc, p.ti, p.role), ...(EXTRA_COURSES[p.key] ?? [])] // .filter(c => family || c.type !== 'family')
     if (!all.length) return
     // The Course type filter keeps a user's courses of those types; lessons in their other courses don't count.
     const list = (types.length ? all.filter(c => types.includes(c.type)) : all)
@@ -398,7 +402,10 @@ function buildContentData({ siteIds, role = 'all', type = 'all', grade = [], wee
       const h = n => hash(p.seed, `${p.ti}-${c.id}`, `u${n}`)
       const all = Array.from({ length: c.lessons }, (_, i) => i + 1)
       const unitsAt = lessons => {
-        const reach = Math.min(c.lessons, Math.round(lessons * (weight(c) / weights) * (0.35 + hash(p.seed, p.ti, `pace${c.id}`) * 0.0045)))
+        // Five lessons to a unit (2026-11-23): a course's share of the user's lessons, over five, at 80 to 120% pace.
+        // Until now the lessons counted as units one for one, so users were far further on than their lessons allowed.
+        // Was: lessons * share * (0.35 to 0.8).
+        const reach = Math.min(c.lessons, Math.round((lessons * (weight(c) / weights) / 5) * (0.8 + hash(p.seed, p.ti, `pace${c.id}`) * 0.004)))
         return c.type === 'core'
           ? all.filter(n => (n <= reach && (n <= 2 || h(n) >= 8)) || (reach > 0 && n > reach && n <= reach + 2 && h(n) < 15))
           : [...all].sort((a, b) => h(a) - h(b) || a - b).slice(0, reach).sort((a, b) => a - b)

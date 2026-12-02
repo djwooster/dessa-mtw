@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { BookOpen, ChevronRight, Download, GraduationCap, Layers, Printer } from 'lucide-react'
@@ -719,12 +719,15 @@ export function ContentGrade() {
   const g = Number(grade)
   const t = tier ? Number(tier) : null
   const { site, missing } = useSiteParam()
+  const { isEducatorView } = useRole()
   const all = useScopedUsers(site)
   const users = useMemo(() => all.filter(u => (t ? teachesGrade(u, g, t) : teachesGrade(u, g, 1) || teachesGrade(u, g, 2))), [all, g, t])
   const course = t ? gradeCourse(g, t) : gradeCourse(g, 1) ?? gradeCourse(g, 2)
   const part = useCallback(u => (t ? gradePart(u, g, t) : sumParts(gradePart(u, g, 1), gradePart(u, g, 2))), [g, t])
   // Progress in the grade's course at this tier (Tier 1 for both tiers).
   const progressOf = useCallback(u => u.courseProgress?.[course?.id], [course])
+  // The Educator view (2026-11-18) has no district pages; the report is the educator's own page.
+  if (isEducatorView) return <Navigate to="/reports/content" replace />
   if (missing) return <NotFound what="Site" />
   if (!course || (t && t !== 1 && t !== 2)) return <NotFound what="Grade" />
   return (
@@ -751,10 +754,13 @@ export default function ContentCourse() {
   useEffect(() => { window.scrollTo(0, 0) }, [courseId])
   const course = ALL_COURSES.find(c => String(c.id) === courseId)
   const { site, missing } = useSiteParam()
+  const { isEducatorView } = useRole()
   const all = useScopedUsers(site)
   const users = useMemo(() => all.filter(u => course && teachesCourse(u, course.id)), [all, course])
   const part = useCallback(u => coursePart(u, course?.id), [course])
   const progressOf = useCallback(u => u.courseProgress?.[course?.id], [course])
+  // The Educator view (2026-11-18) has no district pages; the report is the educator's own page.
+  if (isEducatorView) return <Navigate to="/reports/content" replace />
   if (missing) return <NotFound what="Site" />
   if (!course) return <NotFound what="Course" />
   return (

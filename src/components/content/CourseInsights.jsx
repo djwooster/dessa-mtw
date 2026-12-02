@@ -471,7 +471,7 @@ export function CompIcon({ comp, size = 14 }) {
   return <Icon size={size} className="shrink-0" style={{ color: comp.color }} aria-hidden="true" />
 }
 // A lesson's competency badge (2026-11-11): the course header's chip, small, white on the lesson rows' tint.
-function CompBadge({ comp }) {
+export function CompBadge({ comp }) {
   return (
     <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full border border-brand-border bg-white text-xs font-medium text-brand-text whitespace-nowrap">
       {/* Icon out 2026-11-13: <CompIcon comp={comp} size={12} /> */}
