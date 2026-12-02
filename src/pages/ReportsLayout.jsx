@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import RoleSwitcher from '../components/RoleSwitcher'
+import { useRole } from '../lib/roleContext'
 import { ChevronLeft } from 'lucide-react'
 
 // Sidebar mirrors the real DESSA Reports nav — grouped sections with many
@@ -15,7 +16,8 @@ const REPORT_GROUPS = [
       // { label: 'Daily Curriculum Engagement', to: 'dce' },
       { label: 'Engagement', to: 'engagement' },
       // Content (2026-10-26): what's being taught, by course and competency. Replaces the legacy Content Overview.
-      { label: 'Content', to: 'content' }, // back to Content 2026-11-06, with the page title
+      // "Course progress" on the Educator view (2026-12-02), like its page title.
+      { label: 'Content', educatorLabel: 'Course progress', to: 'content' }, // back to Content 2026-11-06, with the page title
       // Students (2026-10-26): mood check-ins and journals that need a check-in. Replaces the legacy Students tab.
       // Hidden from the sidebar 2026-10-28; the /reports/students route still works.
       // { label: 'Students', to: 'students' },
@@ -48,6 +50,7 @@ const REPORT_GROUPS = [
 
 export default function ReportsLayout() {
   const { pathname } = useLocation()
+  const { isEducatorView } = useRole()
   // Only the reports that honor the role show the switcher.
   const showRoleSwitcher = pathname.endsWith('/site-engagement') || pathname.includes('/engagement') || pathname.includes('/reports/content') || pathname.endsWith('/students')
   return (
@@ -82,7 +85,7 @@ export default function ReportsLayout() {
                       }`
                     }
                   >
-                    {item.label}
+                    {(isEducatorView && item.educatorLabel) || item.label}
                   </NavLink>
                 )
               )}

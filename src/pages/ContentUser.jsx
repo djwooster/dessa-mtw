@@ -190,7 +190,7 @@ const weekStat = user => {
   return ['Weekly goal', (
     <span className="inline-flex items-center gap-1.5">
       {/* {days} <span className="text-sm font-normal text-brand-subtext">of {goal} days</span> */}
-      {goal} <span className="text-sm font-normal text-brand-subtext">{goal === 1 ? 'lesson' : 'lessons'} per week</span>
+      {goal} <span className="text-sm font-normal text-brand-subtext">{goal === 1 ? 'lesson' : 'lessons'}</span>{/* "per week" came off 2026-12-02, the label says it */}
       {/* The check once the goal is met came off 2026-11-30:
       {met && (
         <span className="flex items-center justify-center w-5 h-5 rounded-full bg-state-successLight" role="img" aria-label="Goal met">
@@ -259,7 +259,8 @@ function IdentityCard({ user, educator }) {
         [user.courses.length === 1 ? 'Course' : 'Courses', user.courses.length.toLocaleString()],
       ] : [
         [<Defined key="l" definition={LESSON_DEFINITION}>Lessons completed</Defined>, user.lessons.toLocaleString()],
-        ['Power of Pause', user.pop.toLocaleString()],
+        // "Power of Pause completed" on the Educator view (2026-12-02).
+        [educator ? 'Power of Pause completed' : 'Power of Pause', user.pop.toLocaleString()],
         // The weekly goal in Last active's place on the Educator view (2026-11-30).
         educator ? weekStat(user /* , slow */) : ['Last active', user.last],
       ]}
@@ -361,7 +362,8 @@ export default function ContentUser({ educatorKey }) {
 
   const lessonDays = (
     <section className={card}>
-      <h3 className="text-base font-semibold text-brand-text mb-4">Lesson days this school year</h3>
+      {/* "Days with a lesson completed" on the Educator view (2026-12-02). */}
+      <h3 className="text-base font-semibold text-brand-text mb-4">{educator ? 'Days with a lesson completed' : 'Lesson days this school year'}</h3>
       <EducatorCalendar dayMap={dayMap} />
     </section>
   )
@@ -384,12 +386,18 @@ export default function ContentUser({ educatorKey }) {
         <ConceptSelect value={userHeader} onChange={setUserHeader} options={HEADER_CONCEPTS} name="Header concept" />
       </div> */}
       {/* No filters on the Educator view (2026-12-02), Print with them; a date picker comes next. */}
+      {/* The Educator view's title is "Course progress" (2026-12-02), like its sidebar link, with the dates on its right. */}
       {educator && (
-        <div className="flex justify-end mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-6">
+          {/* 24px bold with slightly tighter tracking (2026-12-02); was 28px. */}
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-brand-text">Course progress</h1>
           <RangePicker
             weekly
             weekStarts={schoolWeeks}
             lastWeeks={false}
+            // The range in dessa teal (2026-12-02) came off the same day: className="text-dessa-teal"
+            // 13px, like the course overview's dropdown (2026-12-02), and a teal calendar icon.
+            className="text-[13px] [&>svg]:text-dessa-teal"
             // presets={RANGE_PRESETS}
             presets={[]}
             value={rangeKey}
