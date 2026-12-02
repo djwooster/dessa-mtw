@@ -16,8 +16,8 @@ const REPORT_GROUPS = [
       // { label: 'Daily Curriculum Engagement', to: 'dce' },
       { label: 'Engagement', to: 'engagement' },
       // Content (2026-10-26): what's being taught, by course and competency. Replaces the legacy Content Overview.
-      // "Course progress" on the Educator view (2026-12-02), like its page title.
-      { label: 'Content', educatorLabel: 'Course progress', to: 'content' }, // back to Content 2026-11-06, with the page title
+      // "Course Progress" on the Educator view (2026-12-02), like its page title, in title case.
+      { label: 'Content', educatorLabel: 'Course Progress', to: 'content' }, // back to Content 2026-11-06, with the page title
       // Students (2026-10-26): mood check-ins and journals that need a check-in. Replaces the legacy Students tab.
       // Hidden from the sidebar 2026-10-28; the /reports/students route still works.
       // { label: 'Students', to: 'students' },

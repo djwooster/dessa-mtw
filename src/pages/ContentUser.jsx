@@ -390,7 +390,7 @@ export default function ContentUser({ educatorKey }) {
       {educator && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-6">
           {/* 24px bold with slightly tighter tracking (2026-12-02); was 28px. */}
-          <h1 className="text-2xl font-bold leading-tight tracking-tight text-brand-text">Course progress</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-brand-text">Course Progress</h1>
           <RangePicker
             weekly
             weekStarts={schoolWeeks}

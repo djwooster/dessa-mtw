@@ -23,8 +23,10 @@ export const currentRow = rows => rows.find(r => r.status === 'now') ?? rows.fin
 
 const gradeNum = c => (c.grade === 'Kindergarten' ? 0 : Number(c.grade.replace('Grade ', '')))
 const levelName = t => t.charAt(0) + t.slice(1).toLowerCase()
-// The card's title (2026-12-02), "3rd grade overview", "Late elementary overview" or "Adult wellness overview".
-const overviewName = c => `${c.type === 'core' ? gradeLabel(gradeNum(c)) : c.type === 'adult' ? 'Adult wellness' : levelName(c.grade)} overview`
+// The card's title (2026-12-02), "3rd grade progress", "Late elementary progress" or "Adult wellness progress".
+// "overview" until later that day. The full course name from later still, "3rd grade, Tier 1", like courseName below.
+// const overviewName = c => `${c.type === 'core' ? gradeLabel(gradeNum(c)) : c.type === 'adult' ? 'Adult wellness' : levelName(c.grade)} progress`
+const overviewName = c => courseName(c)
 const courseName = c => (c.type === 'core' ? `${gradeLabel(gradeNum(c))}, Tier 1` : c.type === 'adult' ? 'Adult wellness' : `${levelName(c.grade)}, ${c.typeLabel}`)
 
 // Two badges only (2026-11-23): Completed and In progress. Units not started stay blank, so the badges stand out.
